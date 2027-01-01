@@ -36,8 +36,7 @@ jobs:
           GRADLEW="$(find . -type f -name gradlew -not -path './.git/*' -print -quit)"
           if [ -z "$GRADLEW" ]; then
             echo "::error::لم يتم العثور على gradlew داخل المستودع أو الملف المضغوط."
-            echo "محتويات المستودع:"
-            find . -maxdepth 3 -type f | head -100
+            find . -maxdepth 4 -type f | head -150
             exit 1
           fi
 
@@ -48,6 +47,11 @@ jobs:
           if [ ! -f "$PROJECT_DIR/settings.gradle" ] && [ ! -f "$PROJECT_DIR/settings.gradle.kts" ]; then
             echo "::error::لم يتم العثور على settings.gradle أو settings.gradle.kts بجانب gradlew."
             find "$PROJECT_DIR" -maxdepth 3 -type f | head -100
+            exit 1
+          fi
+
+          if [ ! -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties" ]; then
+            echo "::error::ملف gradle-wrapper.properties غير موجود."
             exit 1
           fi
 
@@ -68,7 +72,32 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-          ./gradlew clean assembleDebug --no-daemon --stacktrace
+
+          # Use the exact Gradle distribution declared by the project.
+          # This avoids relying on the missing gradle-wrapper.jar in the ZIP.
+          PROPERTIES="gradle/wrapper/gradle-wrapper.properties"
+          DIST_URL="$(sed -n 's/^distributionUrl=//p' "$PROPERTIES" | sed 's/\\:/:/g')"
+          if [ -z "$DIST_URL" ]; then
+            echo "::error::لم يتم العثور على distributionUrl داخل gradle-wrapper.properties."
+            cat "$PROPERTIES"
+            exit 1
+          fi
+
+          GRADLE_ZIP="/tmp/$(basename "$DIST_URL")"
+          GRADLE_DIR="/tmp/meferes-gradle"
+          mkdir -p "$GRADLE_DIR"
+          curl --fail --location --retry 3 "$DIST_URL" --output "$GRADLE_ZIP"
+          unzip -q "$GRADLE_ZIP" -d "$GRADLE_DIR"
+
+          GRADLE_BIN="$(find "$GRADLE_DIR" -type f -path '*/bin/gradle' -print -quit)"
+          if [ -z "$GRADLE_BIN" ]; then
+            echo "::error::تعذر العثور على ملف تشغيل Gradle بعد فك الضغط."
+            find "$GRADLE_DIR" -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+
+          chmod +x "$GRADLE_BIN"
+          "$GRADLE_BIN" clean assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
