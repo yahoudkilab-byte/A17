@@ -89,6 +89,22 @@ jobs:
           echo "=== Font-related imports and declarations ==="
           grep -RInE '(^import .*font|fontFamily|FontFamily|fontWeight|fontSize)' app/src/main/java/com/agon/app/ui/screens/SpinScreen.kt app/src/main/java/com/agon/app/ui/theme/Theme.kt || true
 
+          # Ensure the Alexandria font resource referenced by Kotlin exists.
+          # Prefer a font bundled in the project; otherwise use the runner's DejaVu Sans as a build-safe fallback.
+          mkdir -p app/src/main/res/font
+          if [ ! -f app/src/main/res/font/alexandria.ttf ]; then
+            FONT_SOURCE="$(find . -type f \\( -iname '*.ttf' -o -iname '*.otf' \\) ! -path './app/build/*' ! -path './.git/*' -print -quit)"
+            if [ -z "$FONT_SOURCE" ]; then
+              FONT_SOURCE="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+            fi
+            if [ ! -f "$FONT_SOURCE" ]; then
+              echo "::error::لم يتم العثور على ملف خط صالح لإنشاء مورد alexandria."
+              exit 1
+            fi
+            cp "$FONT_SOURCE" app/src/main/res/font/alexandria.ttf
+            echo "Created app/src/main/res/font/alexandria.ttf from: $FONT_SOURCE"
+          fi
+
           # Restore the missing adaptive launcher foreground resource referenced by ic_launcher.xml.
           mkdir -p app/src/main/res/drawable
           if [ ! -f app/src/main/res/drawable/ic_launcher_foreground.xml ]; then
