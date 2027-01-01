@@ -73,6 +73,11 @@ jobs:
           set -euo pipefail
           cd "$PROJECT_DIR"
 
+          # Create the standard debug keystore if the project archive omitted it.
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
           # Use the exact Gradle distribution declared by the project.
           # This avoids relying on the missing gradle-wrapper.jar in the ZIP.
           PROPERTIES="gradle/wrapper/gradle-wrapper.properties"
