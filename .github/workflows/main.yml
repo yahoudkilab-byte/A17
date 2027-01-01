@@ -1,4 +1,3 @@
-
 name: MEFERES LAUNCHER Android APK
 
 on:
@@ -24,39 +23,47 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
+
+      - name: Prepare Android Project
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "meferes-launcher-1.zip" ]; then
+            mkdir -p app-source
+            unzip -oq "meferes-launcher-1.zip" -d app-source
+          fi
+
+          GRADLEW="$(find . -type f -name gradlew -not -path './.git/*' -print -quit)"
+          if [ -z "$GRADLEW" ]; then
+            echo "::error::لم يتم العثور على gradlew داخل المستودع أو الملف المضغوط."
+            echo "محتويات المستودع:"
+            find . -maxdepth 3 -type f | head -100
+            exit 1
+          fi
+
+          PROJECT_DIR="$(dirname "$GRADLEW")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          chmod +x "$GRADLEW"
+
+          if [ ! -f "$PROJECT_DIR/settings.gradle" ] && [ ! -f "$PROJECT_DIR/settings.gradle.kts" ]; then
+            echo "::error::لم يتم العثور على settings.gradle أو settings.gradle.kts بجانب gradlew."
+            find "$PROJECT_DIR" -maxdepth 3 -type f | head -100
+            exit 1
+          fi
 
       - name: Set Up Android SDK
         uses: android-actions/setup-android@v3
 
       - name: Install Android SDK Packages
         run: |
-          sdkmanager "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
-
-      - name: Grant Gradle Permissions
-        run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-          fi
-
-      - name: Validate Project
-        run: |
-          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
-            echo "Gradle settings file not found"
-            exit 1
-          fi
-          if [ ! -f gradlew ]; then
-            echo "Gradle wrapper not found"
-            exit 1
-          fi
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build Debug APK
+        shell: bash
         run: |
-          ./gradlew clean assembleDebug \
-            --no-daemon \
-            --stacktrace
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          ./gradlew clean assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
