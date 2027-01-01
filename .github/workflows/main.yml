@@ -93,7 +93,7 @@ jobs:
           # Prefer a font bundled in the project; otherwise use the runner's DejaVu Sans as a build-safe fallback.
           mkdir -p app/src/main/res/font
           if [ ! -f app/src/main/res/font/alexandria.ttf ]; then
-            FONT_SOURCE="$(find . -type f \\( -iname '*.ttf' -o -iname '*.otf' \\) ! -path './app/build/*' ! -path './.git/*' -print -quit)"
+            FONT_SOURCE="$(find . -type f \( -iname '*.ttf' -o -iname '*.otf' \) ! -path './app/build/*' ! -path './.git/*' -print -quit)"
             if [ -z "$FONT_SOURCE" ]; then
               FONT_SOURCE="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
             fi
