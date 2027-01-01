@@ -73,6 +73,22 @@ jobs:
           set -euo pipefail
           cd "$PROJECT_DIR"
 
+          # Print the exact Kotlin context for the current unresolved font references.
+          echo "=== SpinScreen.kt (lines 62-78) ==="
+          if [ -f app/src/main/java/com/agon/app/ui/screens/SpinScreen.kt ]; then
+            nl -ba app/src/main/java/com/agon/app/ui/screens/SpinScreen.kt | sed -n '62,78p'
+          else
+            echo "SpinScreen.kt not found at expected path"
+          fi
+          echo "=== Theme.kt (lines 30-46) ==="
+          if [ -f app/src/main/java/com/agon/app/ui/theme/Theme.kt ]; then
+            nl -ba app/src/main/java/com/agon/app/ui/theme/Theme.kt | sed -n '30,46p'
+          else
+            echo "Theme.kt not found at expected path"
+          fi
+          echo "=== Font-related imports and declarations ==="
+          grep -RInE '(^import .*font|fontFamily|FontFamily|fontWeight|fontSize)' app/src/main/java/com/agon/app/ui/screens/SpinScreen.kt app/src/main/java/com/agon/app/ui/theme/Theme.kt || true
+
           # Restore the missing adaptive launcher foreground resource referenced by ic_launcher.xml.
           mkdir -p app/src/main/res/drawable
           if [ ! -f app/src/main/res/drawable/ic_launcher_foreground.xml ]; then
